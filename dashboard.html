@@ -1,0 +1,302 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard | StudyFlow{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="row g-4 mb-4">
+    <!-- Quick Analytics Stats -->
+    <div class="col-xl-3 col-md-6">
+        <div class="premium-card d-flex align-items-center justify-content-between">
+            <div>
+                <span class="text-secondary small text-uppercase">Study Streak</span>
+                <h3 class="fw-bold mt-1 mb-0">{{ current_user.study_streak }} Days 🔥</h3>
+                <p class="text-success small mb-0 mt-2"><i class="fas fa-arrow-up me-1"></i>Keep it going!</p>
+            </div>
+            <div class="fs-1 text-warning"><i class="fas fa-fire"></i></div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6">
+        <div class="premium-card d-flex align-items-center justify-content-between">
+            <div>
+                <span class="text-secondary small text-uppercase">Subjects Tracked</span>
+                <h3 class="fw-bold mt-1 mb-0">{{ total_subjects }}</h3>
+                <a href="{{ url_for('routes.subjects') }}" class="text-primary small text-decoration-none d-block mt-2">Manage Subjects →</a>
+            </div>
+            <div class="fs-1 text-primary"><i class="fas fa-book-open"></i></div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6">
+        <div class="premium-card d-flex align-items-center justify-content-between">
+            <div>
+                <span class="text-secondary small text-uppercase">Tasks Pending</span>
+                <h3 class="fw-bold mt-1 mb-0">{{ pending_tasks }} / {{ total_tasks }}</h3>
+                <p class="text-secondary small mb-0 mt-2">{{ completed_tasks }} completed</p>
+            </div>
+            <div class="fs-1 text-info"><i class="fas fa-check-circle"></i></div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6">
+        <div class="premium-card">
+            <span class="text-secondary small text-uppercase d-block mb-2">Overall Progress</span>
+            <div class="progress mb-2" style="height: 8px; border-radius: 4px;">
+                <div class="progress-bar bg-success" role="progressbar" style="width: {{ completion_percentage }}%;" aria-valuenow="{{ completion_percentage }}" aria-valuemin="0" aria-valuemax="100"></div>
+            </div>
+            <div class="d-flex justify-content-between text-secondary small">
+                <span>{{ completion_percentage }}% Complete</span>
+                <span>Goal: 100%</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <!-- Today's Schedule -->
+    <div class="col-lg-4 col-md-6">
+        <div class="premium-card d-flex flex-column" style="min-height: 400px;">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0">Today's Schedule</h5>
+                <span class="badge bg-primary-subtle text-primary">{{ today.strftime('%a, %b %d') }}</span>
+            </div>
+            
+            {% if todays_schedule %}
+                <div class="flex-grow-1 overflow-y-auto pe-1" style="max-height: 300px;">
+                    {% for slot in todays_schedule %}
+                    <div class="active-session-card mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="fw-bold text-truncate" style="max-width: 150px;">{{ slot.subject.subject_name }}</span>
+                            <span class="text-secondary small"><i class="far fa-clock me-1"></i>{{ slot.start_time }} - {{ slot.end_time }}</span>
+                        </div>
+                        <div class="progress mb-3" style="height: 4px; border-radius: 2px;">
+                            <div class="progress-bar bg-primary" style="width: 40%;"></div>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button class="btn btn-sm btn-outline-primary py-1 px-3" onclick="document.getElementById('pomo-start').click();"><i class="fas fa-play me-1"></i>Start</button>
+                            <button class="btn btn-sm btn-outline-secondary py-1 px-3" onclick="document.getElementById('pomo-pause').click();"><i class="fas fa-pause me-1"></i>Pause</button>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="d-flex flex-column align-items-center justify-content-center flex-grow-1 text-center py-4">
+                    <i class="far fa-calendar-times text-secondary fs-1 mb-3"></i>
+                    <p class="text-secondary mb-0">No classes scheduled for today.</p>
+                    <a href="{{ url_for('routes.timetable') }}" class="btn btn-sm btn-primary mt-3">Add to Schedule</a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Upcoming Tasks -->
+    <div class="col-lg-4 col-md-6">
+        <div class="premium-card d-flex flex-column" style="min-height: 400px;">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0">Upcoming Tasks</h5>
+                <a href="{{ url_for('routes.tasks') }}" class="text-primary small text-decoration-none">All Tasks</a>
+            </div>
+
+            {% if upcoming_tasks %}
+                <div class="list-group list-group-flush flex-grow-1 overflow-y-auto" style="max-height: 300px;">
+                    {% for task in upcoming_tasks %}
+                    <div class="list-group-item-custom">
+                        <div class="d-flex align-items-center gap-3">
+                            <input class="form-check-input task-complete-checkbox" type="checkbox" data-task-id="{{ task.id }}" id="task-check-{{ task.id }}">
+                            <div>
+                                <label class="fw-bold mb-0" id="task-label-{{ task.id }}" for="task-check-{{ task.id }}">{{ task.task_name }}</label>
+                                <span class="d-block text-secondary small">
+                                    {% if task.subject %}
+                                        <span class="color-dot" style="background-color: {{ task.subject.color }};"></span>{{ task.subject.subject_name }}
+                                    {% else %}
+                                        General
+                                    {% endif %}
+                                </span>
+                            </div>
+                        </div>
+                        <span class="badge badge-priority-{{ task.priority }}">{{ task.priority }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="d-flex flex-column align-items-center justify-content-center flex-grow-1 text-center py-4">
+                    <i class="fas fa-clipboard-list text-secondary fs-1 mb-3"></i>
+                    <p class="text-secondary mb-0">No pending tasks. Great job!</p>
+                    <a href="{{ url_for('routes.tasks') }}" class="btn btn-sm btn-primary mt-3">Create a Task</a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Completion / Stats Card -->
+    <div class="col-lg-4 col-md-12">
+        <div class="premium-card d-flex flex-column align-items-center justify-content-center" style="min-height: 400px;">
+            <h5 class="fw-bold mb-4 text-start w-100">Weekly Progress</h5>
+            
+            <div class="progress-circle-wrapper mb-3">
+                <svg class="progress-circle-svg" width="140" height="140">
+                    <circle class="progress-circle-bg" cx="70" cy="70" r="58"></circle>
+                    <circle class="progress-circle-bar" cx="70" cy="70" r="58" style="stroke-dasharray: 364.4; stroke-dashoffset: {{ 364.4 - (364.4 * completion_percentage / 100) }};"></circle>
+                </svg>
+                <div class="progress-circle-text">
+                    <span class="progress-circle-number">{{ completion_percentage }}%</span>
+                    <span class="progress-circle-label">Done</span>
+                </div>
+            </div>
+
+            <p class="text-center text-secondary small mb-0 px-3">
+                You have completed <strong>{{ completed_tasks }}</strong> out of <strong>{{ total_tasks }}</strong> tasks total. Keep pushing to hit 100%!
+            </p>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <!-- Study Timer Widget -->
+    <div class="col-lg-4 col-md-6">
+        <div class="premium-card d-flex flex-column justify-content-between" style="min-height: 380px;">
+            <div class="d-flex justify-content-between align-items-center">
+                <h5 class="fw-bold mb-0">Timer</h5>
+                <span id="pomo-label" class="badge bg-danger-subtle text-danger">Work Session</span>
+            </div>
+            
+            <div class="my-4">
+                <div class="timer-display">
+                    <span id="pomo-minutes">25</span>:<span id="pomo-seconds">00</span>
+                </div>
+                <div class="progress" style="height: 6px; border-radius: 3px; background-color: var(--input-bg);">
+                    <div id="pomo-progress" class="progress-bar bg-danger" role="progressbar" style="width: 0%;"></div>
+                </div>
+            </div>
+
+            <div class="d-flex gap-2">
+                <button id="pomo-start" class="btn btn-primary flex-grow-1"><i class="fas fa-play me-2"></i>Start</button>
+                <button id="pomo-pause" class="btn btn-outline-secondary" disabled><i class="fas fa-pause"></i></button>
+                <button id="pomo-reset" class="btn btn-outline-secondary"><i class="fas fa-redo"></i></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Goal Setting Widget -->
+    <div class="col-lg-4 col-md-6">
+        <div class="premium-card d-flex flex-column justify-content-between" style="min-height: 380px;">
+            <div>
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold mb-0">My Goals</h5>
+                    <button class="btn btn-sm btn-outline-primary" data-bs-toggle="collapse" data-bs-target="#addGoalForm"><i class="fas fa-plus"></i></button>
+                </div>
+
+                <div class="collapse mb-3" id="addGoalForm">
+                    <form action="{{ url_for('routes.add_goal') }}" method="POST">
+                        <div class="input-group">
+                            <input type="text" name="title" class="form-control form-control-custom py-1" placeholder="Enter study goal..." required>
+                            <button class="btn btn-primary py-1" type="submit">Add</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="overflow-y-auto" style="max-height: 220px;">
+                    {% if goals %}
+                        {% for goal in goals %}
+                        <div class="d-flex align-items-center justify-content-between py-2 border-bottom border-light-subtle">
+                            <div class="d-flex align-items-center gap-2">
+                                <form action="{{ url_for('routes.toggle_goal', id=goal.id) }}" method="POST" class="m-0">
+                                    <input type="checkbox" class="form-check-input" onChange="this.form.submit()" {% if goal.status == 'Completed' %}checked{% endif %}>
+                                </form>
+                                <span class="{% if goal.status == 'Completed' %}text-decoration-line-through text-secondary{% endif %}">{{ goal.title }}</span>
+                            </div>
+                            <form action="{{ url_for('routes.delete_goal', id=goal.id) }}" method="POST" class="m-0">
+                                <button type="submit" class="btn btn-link text-danger btn-sm p-0"><i class="fas fa-trash-alt"></i></button>
+                            </form>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-secondary small text-center py-4">No active goals yet. Click the + button to add one.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Exam Countdowns Widget -->
+    <div class="col-lg-4 col-md-12">
+        <div class="premium-card d-flex flex-column justify-content-between" style="min-height: 380px;">
+            <div>
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold mb-0">Exam Countdown</h5>
+                    <button class="btn btn-sm btn-outline-danger" data-bs-toggle="collapse" data-bs-target="#addExamForm"><i class="fas fa-plus"></i></button>
+                </div>
+
+                <div class="collapse mb-3" id="addExamForm">
+                    <form action="{{ url_for('routes.add_exam') }}" method="POST">
+                        <div class="mb-2">
+                            <input type="text" name="exam_name" class="form-control form-control-custom form-control-sm" placeholder="Exam Name (e.g. Physics Midterm)" required>
+                        </div>
+                        <div class="mb-2">
+                            <select name="subject_id" class="form-select form-control-custom form-control-sm" required>
+                                <option value="" disabled selected>Select Subject</option>
+                                {% for s in all_subjects %}
+                                    <option value="{{ s.id }}">{{ s.subject_name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="input-group">
+                            <input type="date" name="exam_date" class="form-control form-control-custom form-control-sm" required>
+                            <button class="btn btn-danger btn-sm" type="submit">Add</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="overflow-y-auto" style="max-height: 240px;">
+                    {% if upcoming_exams %}
+                        {% for exam in upcoming_exams %}
+                        {% set days_left = (exam.exam_date - today).days %}
+                        <div class="d-flex align-items-center justify-content-between py-2 border-bottom border-light-subtle">
+                            <div>
+                                <span class="fw-bold d-block">{{ exam.exam_name }}</span>
+                                <span class="text-secondary small">
+                                    <span class="color-dot" style="background-color: {{ exam.subject.color }};"></span>{{ exam.subject.subject_name }}
+                                </span>
+                            </div>
+                            <div class="d-flex align-items-center gap-2">
+                                {% if days_left == 0 %}
+                                    <span class="badge bg-danger">Today! 🚨</span>
+                                {% elif days_left == 1 %}
+                                    <span class="badge bg-warning text-dark">Tomorrow!</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">{{ days_left }} Days Left</span>
+                                {% endif %}
+                                <form action="{{ url_for('routes.delete_exam', id=exam.id) }}" method="POST" class="m-0">
+                                    <button type="submit" class="btn btn-link text-danger btn-sm p-0"><i class="fas fa-trash-alt"></i></button>
+                                </form>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-secondary small text-center py-4">No upcoming exams scheduled.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Rule-based AI Recommendations Card -->
+<div class="row g-4">
+    <div class="col-12">
+        <div class="premium-card">
+            <h5 class="fw-bold mb-3"><i class="fas fa-wand-magic-sparkles text-primary me-2"></i>AI Study Recommendations</h5>
+            <div class="row">
+                <div class="col-md-9">
+                    <ul class="mb-0 ps-3">
+                        {% for rec in recommendations %}
+                            <li class="text-secondary mb-2">{{ rec | safe }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                <div class="col-md-3 d-flex align-items-center justify-content-end d-none d-md-flex">
+                    <i class="fas fa-brain fs-1 text-primary opacity-25"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

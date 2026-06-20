@@ -1,0 +1,106 @@
+{% extends 'base.html' %}
+
+{% block title %}Calendar | StudyFlow{% endblock %}
+{% block page_title %}Study Calendar{% endblock %}
+
+{% block extra_css %}
+<!-- FullCalendar CSS -->
+<link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.css" rel="stylesheet" />
+<style>
+    /* Styling adjustments for FullCalendar inside cards */
+    #calendar {
+        height: 650px;
+    }
+    .fc-event {
+        cursor: pointer;
+        padding: 2px 4px;
+        border-radius: 4px;
+        font-size: 0.85rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="premium-card">
+    <div id="calendar"></div>
+</div>
+
+<!-- Event Info Modal -->
+<div class="modal fade" id="eventInfoModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0" style="background: var(--bg-secondary); color: var(--text-primary);">
+            <div class="modal-header border-bottom border-light-subtle">
+                <h5 class="modal-title fw-bold" id="eventTitle">Event Details</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p id="eventDescription" class="text-secondary"></p>
+                <div class="d-flex justify-content-between align-items-center mt-3">
+                    <span id="eventType" class="badge"></span>
+                    <span id="eventTime" class="text-secondary small"></span>
+                </div>
+            </div>
+            <div class="modal-footer border-top border-light-subtle">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- FullCalendar JS -->
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const calendarEl = document.getElementById('calendar');
+    const eventModal = new bootstrap.Modal(document.getElementById('eventInfoModal'));
+    const eventTitle = document.getElementById('eventTitle');
+    const eventDescription = document.getElementById('eventDescription');
+    const eventType = document.getElementById('eventType');
+    const eventTime = document.getElementById('eventTime');
+
+    const calendar = new FullCalendar.Calendar(calendarEl, {
+        initialView: 'dayGridMonth',
+        headerToolbar: {
+            left: 'prev,next today',
+            center: 'title',
+            right: 'dayGridMonth,timeGridWeek,timeGridDay'
+        },
+        events: '/api/calendar-events',
+        eventClick: function(info) {
+            const event = info.event;
+            const props = event.extendedProps;
+            
+            eventTitle.textContent = event.title;
+            
+            let typeBadgeClass = 'bg-primary';
+            let desc = '';
+            
+            if (props.type === 'task') {
+                typeBadgeClass = 'bg-warning text-dark';
+                desc = `<strong>Status:</strong> ${props.status}<br><strong>Details:</strong> ${props.description}`;
+            } else if (props.type === 'exam') {
+                typeBadgeClass = 'bg-danger';
+                desc = `<strong>Subject Exam:</strong> This is the exam date for the subject. Make sure to prepare!`;
+            } else if (props.type === 'timetable') {
+                typeBadgeClass = 'bg-info text-dark';
+                desc = `<strong>Weekly Schedule Session:</strong> Study block scheduled for every ${props.day}.`;
+            }
+
+            eventDescription.innerHTML = desc;
+            eventType.textContent = props.type.toUpperCase();
+            eventType.className = `badge ${typeBadgeClass}`;
+            
+            const startStr = event.start ? event.start.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) : '';
+            const endStr = event.end ? event.end.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) : '';
+            eventTime.textContent = startStr ? `${startStr} - ${endStr}` : 'All Day';
+
+            eventModal.show();
+        }
+    });
+
+    calendar.render();
+});
+</script>
+{% endblock %}
